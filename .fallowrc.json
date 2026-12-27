@@ -2,6 +2,7 @@
   "$schema": "./node_modules/fallow/schema.json",
   "entry": ["scripts/*.ts"],
   "typeAware": { "enabled": true },
+  "ignoreExportsUsedInFile": { "type": true, "interface": true },
   "rules": {
     "unused-files": "error",
     "unused-exports": "error",

@@ -401,6 +401,27 @@ export class NotLoggedInError extends BilkaError {
 }
 
 /**
+ * The load balancer in front of the shop turned the request away before the
+ * shop saw it, so neither a new login nor a retry helps (docs/research.md §3).
+ */
+export class BlockedError extends BilkaError {
+  constructor(what: string) {
+    super(
+      `${what} failed: Bilka's servers blocked the request (HTTP 403) before it reached the shop. ` +
+        "This isn't a login problem. Bilka may be blocking this network, e.g. a cloud server or " +
+        "VPN, or this client. Check whether bilkatogo.dk works from the same network.",
+      { status: 403 },
+    );
+    this.name = "BlockedError";
+  }
+}
+
+/** HTTP 403 with a page instead of JSON: the load balancer's answer, not the shop's. */
+function isBlocked(response: Response): boolean {
+  return response.status === 403 && !(response.headers.get("content-type") ?? "").includes("json");
+}
+
+/**
  * Bilka couldn't be reached at all (DNS failure, connection refused). Not
  * retried: it rarely clears up within a retry's wait.
  */
@@ -589,6 +610,7 @@ export function createBilkaClient(options: {
     scrub: boolean,
   ): Promise<Record<string, unknown> | typeof NOT_LOGGED_IN> {
     const response = await send(fetch, what, url, init);
+    if (isBlocked(response)) throw new BlockedError(what);
     if (response.status === 401 || response.status === 403) return NOT_LOGGED_IN;
     const data = await okJson(what, response);
     if (!isRecord(data)) throw new BilkaError(`${what} answered with something unexpected`);
@@ -836,11 +858,15 @@ export function createBilkaClient(options: {
     async listStores() {
       // Sent without a JWT on purpose: anonymously the list holds only Bilka's
       // own stores and pickup points, never a customer's home address.
-      const data = await requestJson(
-        "Store list",
+      const what = "Store list";
+      const response = await send(
+        fetch,
+        what,
         shopUrl("v6/AvailableDeliveryAddresses", { orderByZipcode: "1" }),
         { method: "GET" },
       );
+      if (isBlocked(response)) throw new BlockedError(what);
+      const data = await okJson(what, response);
       const addresses = arrayField(data, "addresses", "Store list answered without stores");
       return toStores(addresses as DeliveryAddress[]);
     },
