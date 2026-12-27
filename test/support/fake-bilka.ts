@@ -265,6 +265,22 @@ export class FakeBilka {
   }
 
   /**
+   * Answer shop calls as the load balancer in front of the shop does when it
+   * blocks the caller (seen live 2026-12-27): HTTP 403 with an HTML page.
+   */
+  blockShop(times = Number.POSITIVE_INFINITY): this {
+    return this.script(
+      "shop.*",
+      () =>
+        new Response("<html><head><title>403 Forbidden</title></head></html>", {
+          status: 403,
+          headers: { "content-type": "text/html", server: "awselb/2.0" },
+        }),
+      times,
+    );
+  }
+
+  /**
    * Answer shop calls as Bilka does when the JWT is missing, expired or
    * rejected (`shop-not-logged-in.json`, captured without a JWT).
    */

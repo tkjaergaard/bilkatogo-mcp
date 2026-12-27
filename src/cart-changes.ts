@@ -7,6 +7,7 @@ import {
   BilkaError,
   type BilkaClient,
   type LineChange,
+  BlockedError,
   NotLoggedInError,
   UnreachableError,
 } from "./bilka.ts";
@@ -84,7 +85,8 @@ export async function setCartQuantity(bilka: BilkaClient, { product_id, quantity
 /**
  * `set_cart_quantities`: the items in order, each retried on temporary
  * failures. A failed item doesn't stop the rest, except when continuing would
- * only fail too (the login failed) or would push into Bilka's rate limit (an
+ * only fail too (the login failed, or Bilka blocks us) or would push into
+ * Bilka's rate limit (an
  * item gave up on HTTP 429). The rest are then reported as not attempted.
  * Items sent to Bilka are spaced ITEM_GAP_MS apart.
  */
@@ -178,6 +180,9 @@ function stopReasonFor(error: BilkaError): string | undefined {
   if (isLoginFailure(error)) {
     return "the login failed on an earlier item, so the rest were skipped.";
   }
+  if (error instanceof BlockedError) {
+    return "Bilka's servers blocked an earlier item, so the rest were skipped.";
+  }
   if (error.status === 429) {
     return (
       "Bilka kept answering HTTP 429 (rate limit) on an earlier item, so the rest were " +
@@ -211,6 +216,7 @@ function isLoginFailure(error: BilkaError): boolean {
  */
 function explainSetFailure<E>(error: E): E | BilkaError {
   if (!(error instanceof BilkaError) || isLoginFailure(error)) return error;
+  if (error instanceof BlockedError) return error;
   if (error instanceof UnreachableError) {
     return new BilkaError(
       `${error.message}. Check the network connection; then check the cart with get_cart ` +
