@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.1](https://github.com/tkjaergaard/bilkatogo-mcp/compare/v0.2.0...v0.2.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* report a blocked network instead of a login problem ([#32](https://github.com/tkjaergaard/bilkatogo-mcp/issues/32)) ([fb1ad26](https://github.com/tkjaergaard/bilkatogo-mcp/commit/fb1ad26612d1158b80e6f455d8f29ac630fc9e8d))
+* warn that an open bilkatogo.dk tab can undo cart removals ([#30](https://github.com/tkjaergaard/bilkatogo-mcp/issues/30)) ([9df8f82](https://github.com/tkjaergaard/bilkatogo-mcp/commit/9df8f827c46b2dfdc7357bd62d8cc9d6dfd0b6f8))
+
 ## [0.2.0](https://github.com/tkjaergaard/bilkatogo-mcp/compare/v0.1.1...v0.2.0) (2026-11-03)
 
 
